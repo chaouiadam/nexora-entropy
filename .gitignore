@@ -1,0 +1,5 @@
+node_modules/
+test-results/
+lava.mp4
+*.zip
+.DS_Store

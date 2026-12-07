@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A browser-local research dashboard exploring video byte statistics and secure Web Crypto operations.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Nexora Entropy — Console</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to dashboard</a>
+<header class="topbar">
+  <a class="brand" href="index.html"><span>Nexora <strong>Entropy</strong></span></a>
+  <nav aria-label="Main navigation"><a class="active" aria-current="page" href="index.html">Console</a><a href="about.html">About the technology</a></nav>
+  <span class="local-badge">Runs locally</span>
+</header>
+<main id="main" class="shell">
+  <section class="page-heading">
+    <div><h1>Entropy console</h1><p>Experimental Cryptographic Entropy System</p></div>
+    <div class="session-block"><span class="status" id="status">Waiting for video</span><span class="mono muted">WEB CRYPTO · AES-256-GCM</span></div>
+  </section>
+  <aside class="notice"><span class="notice-tag">A note on randomness</span><p>Recorded video is repeatable. Secure randomness comes from your browser’s CSPRNG; video data is an additional input. High Shannon entropy does not prove cryptographic unpredictability.</p><a href="about.html#limitations">Read limitations</a></aside>
+  <div id="error" class="error" role="alert" hidden></div>
+  <section class="metrics" aria-label="Measured statistics">
+    <article><span>Shannon entropy</span><div><strong id="entropy">—</strong><small>bits / byte</small></div><p>Latest RGB sample · maximum 8</p></article>
+    <article><span>RGB bytes extracted</span><div><strong id="bytes">0</strong><small>bytes</small></div><p>Cumulative sampled data, not secure bits</p></article>
+    <article><span>Frames processed</span><div><strong id="frames">0</strong><small>frames</small></div><p>64 × 36 pixels · at most 8 samples / sec</p></article>
+    <article><span>Frame-to-frame change</span><div><strong id="change">—</strong><small>%</small></div><p>RGB channels differing from prior sample</p></article>
+  </section>
+  <div class="dashboard-grid">
+    <section class="panel source-panel" aria-labelledby="source-title">
+      <div class="panel-heading"><div><h2 id="source-title">Video source</h2></div></div>
+      <div class="video-stage">
+        <video id="video" muted loop playsinline preload="auto" aria-label="Selected lava lamp recording"></video>
+        <div class="empty-state" id="video-empty"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M25 7h14l6 39H19L25 7Zm-6 39-4 11h34l-4-11M26 7V3h12v4"/><path class="lava" d="M26 35c-1-7 9-4 9-11s6-5 5 3-3 13-8 13c-4 0-6-1-6-5Z"/></svg><h3>Select a recording</h3><p>Select a local MP4 or place <code>lava.mp4</code> alongside this page.</p><label class="button primary" for="video-file">Select lava lamp video</label><p class="tiny">Your video stays on this device. No sample data is simulated.</p></div>
+        <span class="video-caption" id="video-caption" hidden>LOCAL RECORDING · LOOPING</span>
+      </div>
+      <div class="source-controls"><label class="button" for="video-file">Choose MP4</label><input id="video-file" type="file" accept="video/mp4,.mp4" class="file-input"><div class="control-group"><button id="pause" disabled>Pause</button><button id="resume" disabled>Resume</button><button id="reset">Reset session</button></div></div>
+      <p class="footnote" id="source-info">No video loaded. Encryption unlocks after the first frame and key derivation.</p>
+      <p class="footnote">Reset clears measurements, messages and the current key. Old ciphertext cannot be recovered after reset.</p>
+    </section>
+    <section class="panel" aria-labelledby="entropy-title">
+      <div class="panel-heading"><div><h2 id="entropy-title">Entropy over time</h2></div><span class="legend"><i></i>RGB bytes</span></div>
+      <canvas id="entropy-chart" class="chart" role="img" aria-label="Shannon entropy of up to 120 sampled frames. Current value appears in the statistics above."></canvas>
+      <div class="chart-divider"><h3>Byte distribution</h3><span class="muted">Latest sampled frame</span></div>
+      <canvas id="distribution-chart" class="chart" role="img" aria-label="Frequency of byte values zero through 255 in the latest RGB sample."></canvas>
+      <div class="mini-stats"><span>XOR delta entropy <strong id="delta">—</strong></span><span>Most frequent byte <strong id="mode">—</strong></span></div>
+    </section>
+    <section class="panel" aria-labelledby="bytes-title">
+      <div class="panel-heading"><div><h2 id="bytes-title">Extracted bytes</h2></div></div>
+      <p class="muted">First 48 bytes of the latest downsampled frame</p>
+      <pre id="hex" class="hex-view">Waiting for decoded video pixels…</pre>
+      <details><summary>View decimal byte values</summary><p id="decimal" class="mono wrap">No data yet.</p></details>
+      <label class="field-label" for="hash">Latest frame · SHA-256</label><output id="hash" class="hash mono">No frame hashed yet.</output>
+      <p class="footnote">Hashing gives a fixed-length fingerprint. It does not turn predictable pixels into fresh randomness.</p>
+    </section>
+    <section class="panel" aria-labelledby="key-title">
+      <div class="panel-heading"><div><h2 id="key-title">Session key</h2></div><span class="chip">HKDF-SHA-256</span></div>
+      <div class="pipeline"><span>256-bit system seed</span><b>+</b><span>Video digest pool</span><b>→</b><span>AES-256 key</span></div>
+      <p class="muted">A new browser-generated seed and salt are mixed with the measured video digest. The key stays fixed for this session.</p>
+      <div class="key-toolbar"><button class="primary" id="derive" disabled>Derive session key</button><span id="key-state" class="muted">Waiting for a frame</span></div>
+      <div class="key-display"><output id="key" class="mono wrap">No key derived</output><button id="reveal" aria-pressed="false" disabled>Show key</button></div>
+      <p class="footnote">Educational key display. Anyone with this key and a ciphertext can decrypt it. Reset or reload destroys this session’s access to encrypted messages.</p>
+    </section>
+  </div>
+  <section class="panel crypto-panel" aria-labelledby="crypto-title">
+    <div class="panel-heading"><div><h2 id="crypto-title">Message encryption</h2></div><span class="chip">AES-256-GCM · 128-BIT TAG</span></div>
+    <div class="crypto-grid"><div>
+      <label for="message">Your message <span class="muted">UTF-8 · up to 64 KiB</span></label>
+      <textarea id="message" rows="5" placeholder="Enter a message to encrypt in this browser…" autocomplete="off" spellcheck="false"></textarea>
+      <div class="action-row"><button id="encrypt" class="primary" disabled>Encrypt message</button><span class="muted" id="message-count">0 bytes</span></div>
+      <label for="encrypted">Encrypted package <span class="muted">Editable JSON</span></label>
+      <textarea id="encrypted" rows="7" class="mono" placeholder="Your authenticated ciphertext and IV appear here. Paste a package from this same session to decrypt." spellcheck="false" autocomplete="off"></textarea>
+    </div><div>
+      <div class="protocol-note"><h3>Authenticated encryption</h3><p>Every encryption gets a unique 96-bit IV. AES-GCM verifies the ciphertext and session metadata before returning plaintext.</p><dl><div><dt>Key source</dt><dd>CSPRNG + video digest / HKDF</dd></div><div><dt>IV strategy</dt><dd>Random prefix + per-key counter</dd></div><div><dt>Persistence</dt><dd>None · browser memory only</dd></div></dl></div>
+      <div class="action-row"><button id="decrypt" disabled>Decrypt &amp; verify</button><span id="crypto-status" role="status" class="muted">Derive a key to begin</span></div>
+      <label for="decrypted">Recovered plaintext</label><textarea id="decrypted" rows="5" readonly placeholder="Authenticated plaintext will appear here." autocomplete="off"></textarea>
+    </div></div>
+  </section>
+  <section class="panel log-panel" aria-labelledby="log-title"><div class="panel-heading"><div><h2 id="log-title">System activity</h2></div><span class="muted">Last 60 events · no secrets logged</span></div><ol id="logs" aria-label="System activity log"></ol></section>
+  <footer><span>NEXORA ENTROPY <span class="muted">/ Research demonstrator</span></span><a href="about.html#architecture">System architecture</a><span class="muted">No analytics. No uploads. No persistent secrets.</span></footer>
+</main>
+</body></html>

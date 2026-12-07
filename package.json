@@ -1,0 +1,8 @@
+{
+  "name": "nexora-entropy",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Client-side video measurement and Web Crypto research demonstrator",
+  "scripts": { "start": "node server.mjs", "test": "node --test tests/*.test.mjs" }
+}
